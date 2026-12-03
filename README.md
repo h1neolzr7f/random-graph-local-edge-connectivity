@@ -1,5 +1,6 @@
 # Formally Verified Asymptotic Local Edge Connectivity of Two Fixed Vertices in Erdős–Rényi Random Graphs
 
+[![Lean 4 Kernel CI](https://github.com/h1neolzr7f/random-graph-local-edge-connectivity/actions/workflows/lean-verify.yml/badge.svg)](https://github.com/h1neolzr7f/random-graph-local-edge-connectivity/actions/workflows/lean-verify.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24770554.svg)](https://doi.org/10.5281/zenodo.24770554)
 [![License: CC BY 4.0 / MIT](https://img.shields.io/badge/License-CC%20BY%204.0%20%2F%20MIT-blue.svg)](LICENSE)
 [![Lean 4](https://img.shields.io/badge/Lean-v4.33.1-blueviolet.svg)](lean/lean-toolchain)
@@ -7,8 +8,22 @@
 
 **Authors:** `litangking` ([ORCID 0009-0004-8721-354X](https://orcid.org/0009-0004-8721-354X), corresponding: `dinglitangking@gmail.com`), `yv bian` ([ORCID 0009-0002-6149-1264](https://orcid.org/0009-0002-6149-1264)), `hanhai bei` ([ORCID 0009-0002-3372-995X](https://orcid.org/0009-0002-3372-995X)), `freeman` ([ORCID 0009-0004-0913-7297](https://orcid.org/0009-0004-0913-7297)), `12gg` ([ORCID 0009-0001-2046-7703](https://orcid.org/0009-0001-2046-7703)), `YAN SANG` ([ORCID 0009-0001-8935-8572](https://orcid.org/0009-0001-8935-8572)), `JKLORI` ([ORCID 0009-0003-8860-3972](https://orcid.org/0009-0003-8860-3972))  
 **Affiliation:** Litang Academic Club (理塘学术俱乐部)  
-**Preprint PDF:** [`paper/main.pdf`](paper/main.pdf)  
+**Preprint PDF:** [`paper/main.pdf`](paper/main.pdf)   · **Statement Audit:** [`DEVIATIONS.md`](DEVIATIONS.md)  
 **Problem Reference:** [MathOverflow Question 131310](https://mathoverflow.net/questions/131310) (statement formalized in Lean 4 by `@strickvl` as `OMA.S_mo_131310.main`; proof submitted as PR #186018)
+
+## Formal Statement (Third-Party Frozen)
+
+From [`lean/OMAStatements/S_mo_131310.lean`](lean/OMAStatements/S_mo_131310.lean) (third-party frozen statement by `@strickvl`; see [`DEVIATIONS.md`](DEVIATIONS.md)):
+
+```lean
+theorem main :
+  (∀ (p : ℕ → ℝ), (∀ᶠ n in atTop, 0 ≤ p n ∧ p n ≤ 1) →
+    Tendsto (fun n : ℕ => (n:ℝ)*p n) atTop atTop →
+    ∀ ε : ℝ, 0 < ε → Tendsto (cutProbability p ε) atTop (𝓝 1)) ∧
+  (∀ (r : ℕ), 0 < r → ∀ ε : ℝ, 0 < ε →
+    Tendsto (cutProbability (CutLimit.log_prob r) ε) atTop (𝓝 1)) := by
+  sorry
+```
 
 ## Main Result
 
@@ -45,6 +60,12 @@ lake exe cache get
 lake build OMAStatements.S_mo_131310
 lake env lean mo-131310.lean
 ```
+
+## Scope & Methodology Disclosure
+
+- **Catalog Tier**: `formalization` (Substantial Formalization)
+- **Statement Fidelity**: Exact match to OMA.S_mo_131310.main for Erdos-Renyi G(n,p) local edge connectivity.
+- **AI Assistance & Trust Boundary**: Open-access Zenodo preprint (not yet peer-reviewed by a traditional journal). Proof exploration, Lean 4 formalization, and manuscript drafting involved AI-assisted workflows under human curation; mathematical correctness rests solely on the Lean 4.33.1 kernel check against the frozen third-party statement (`OMA.S_mo_131310.main`) running publicly in [`.github/workflows/lean-verify.yml`](.github/workflows/lean-verify.yml) and the independent Python replay script. See [`DEVIATIONS.md`](DEVIATIONS.md).
 
 ## Repository Layout
 
