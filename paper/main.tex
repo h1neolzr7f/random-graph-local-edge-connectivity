@@ -1,0 +1,548 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[top=0.92in,bottom=0.92in,left=1in,right=1in]{geometry}
+\usepackage{fontspec}
+\newfontfamily\cjkfont{Noto Serif CJK SC}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{microtype}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!70!black]{hyperref}
+\urlstyle{tt}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\degG}{\operatorname{deg}}
+\newcommand{\cutP}{\operatorname{cutPairs}}
+\newcommand{\starE}{\operatorname{starEdges}}
+\newcommand{\parE}{\operatorname{parentEdges}}
+\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
+\newcommand{\orcidicon}[1]{\href{https://orcid.org/#1}{\,\tikz[baseline=-0.55ex]\node[circle,fill={rgb,255:red,166;green,206;blue,57},inner sep=0.7pt,text=white,font=\sffamily\bfseries\tiny]{iD};}}
+
+\title{\textbf{Formally Verified Asymptotic Local Edge\\ Connectivity of Two Fixed Vertices in\\ Erd\H{o}s--R\'enyi Random Graphs}}
+
+\author{
+  \textbf{litangking}\orcidicon{0009-0004-8721-354X}\thanks{Corresponding author: \href{mailto:dinglitangking@gmail.com}{\code{dinglitangking@gmail.com}} (GitHub: \href{https://github.com/h1neolzr7f}{\code{h1neolzr7f}}).},
+  \textbf{yv bian}\orcidicon{0009-0002-6149-1264},
+  \textbf{hanhai bei}\orcidicon{0009-0002-3372-995X},
+  \textbf{freeman}\orcidicon{0009-0004-0913-7297},\\[3pt]
+  \textbf{12gg}\orcidicon{0009-0001-2046-7703},
+  \textbf{YAN SANG}\orcidicon{0009-0001-8935-8572},
+  and \textbf{JKLORI}\orcidicon{0009-0003-8860-3972}
+  \\[6pt]
+  \small Litang Academic Club ({\cjkfont 理塘学术俱乐部})\\[2pt]
+  \small \href{https://github.com/h1neolzr7f/random-graph-local-edge-connectivity}{\code{github.com/h1neolzr7f/random-graph-local-edge-connectivity}}
+}
+
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, non-asymptotic, and formally verified proof characterizing the local edge connectivity $\lambda_G(0,1)$ between two fixed terminal vertices $0$ and $1$ in the Erd\H{o}s--R\'enyi--Gilbert random graph $G(n,p)$ on $n = m+2$ vertices, resolving MathOverflow Question~131310. Whenever $0 \le p(n) \le 1$ eventually and $n p(n) \to +\infty$, we prove that with probability tending to $1$ as $m \to \infty$, the minimum $(0,1)$-disconnecting edge cut has cardinality exactly $\min(\degG_G(0), \degG_G(1))$ and lies within $(1 \pm \varepsilon) n p(n)$ for every $\varepsilon > 0$. In particular, this settles every polylogarithmic scaling $p(n) = (\ln n)^r / n$ ($r \ge 1$), establishing that the minimum disconnecting cut scales asymptotically as $(1 + o(1))(\ln n)^r$ rather than $O(\ln n / \ln \ln n)$. Our proof avoids measure-theoretic overhead and Cayley's tree formula by combining: (i)~a finite product-Bernoulli algebra (\code{BondAlgebra}) with an exact disjoint tree-and-cut exponential tilt; (ii)~a BFS shortest-path parent-map witness reduction showing that any sub-terminal $(0,1)$-cut yields a connected component $S \ni v$ of size $k+1 \le n/2$ containing a $k$-edge tree $T$ alongside strictly fewer than $k$ non-terminal external cut edges; and (iii)~an explicit finite-$n$ lower bound $1 - (128 e^3 + 8/\varepsilon^2)/(np)$ valid whenever $np > \max(2/\varepsilon, 64 e^3)$. The complete $1{,}107$-line proof is formally verified in Lean~4 (\code{v4.33.1}, Mathlib) with zero \code{sorry}, \code{admit}, \code{axiom}, or \code{native_decide}, and independently validated in Python via exact small-$n$ enumeration ($n=4,5$) and Edmonds--Karp max-flow/min-cut Monte Carlo trials across $2{,}200$ sampled graphs.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Erd\H{o}s--R\'enyi random graphs; Local edge connectivity; Minimum $(s,t)$-cut; Concentration inequalities; Formal verification; Lean~4.\\
+\noindent\textbf{MSC 2020:} 05C80 (Primary); 05C40, 60C05, 68V20 (Secondary).
+
+\section{Introduction}
+\label{sec:intro}
+
+In the binomial random graph $G(n,p)$ introduced by Gilbert~\cite{gilbert1959random} and Erd\H{o}s and R\'enyi~\cite{erdos1959random,erdos1960evolution}, each unordered pair of distinct vertices from $V_n = \{0,1,\dots,n-1\}$ is included independently as an edge with probability $p = p(n) \in [0,1]$. A central theme in random graph theory is the relationship between \emph{global} edge connectivity $\lambda(G)$ and minimum degree $\delta(G)$: classical results of Erd\H{o}s and R\'enyi~\cite{erdos1959random} and Bollob\'as and Thomason~\cite{bollobas1985small} (see also Bollob\'as~\cite{bollobas2001random} and Janson, \L{}uczak, and Ruci\'nski~\cite{janson2000random}) show that near the connectivity threshold $p \approx (\ln n)/n$, the random graph becomes $k$-edge-connected at the exact hitting time when $\delta(G)$ reaches $k$, so $\lambda(G) = \delta(G)$ asymptotically almost surely.
+
+By contrast, \emph{local} edge connectivity between two \emph{fixed} terminal vertices $s, t \in V_n$---defined as the minimum cardinality $\lambda_G(s,t)$ of an edge subset $F \subseteq E(G)$ whose deletion leaves $s$ and $t$ in distinct connected components (equivalently, by Menger's theorem~\cite{menger1927kurventheorie} and the max-flow min-cut theorem~\cite{ford1956maximal}, the maximum number of pairwise edge-disjoint $(s,t)$-paths)---stabilizes far below the global connectivity threshold. Because deleting the incident star of either terminal always separates $s$ and $t$, one trivially has
+\begin{equation}
+  \label{eq:trivial-upper}
+  \lambda_G(s,t) \le \min\bigl(\degG_G(s),\, \degG_G(t)\bigr).
+\end{equation}
+Unlike global connectivity, which requires avoiding isolated vertices across all $n$ vertices (forcing $n p \ge \ln n + \omega(1)$), equality in~\eqref{eq:trivial-upper} for a \emph{fixed} pair $\{0,1\}$ holds as soon as the expected degree $np$ diverges at \emph{any} rate $n p(n) \to +\infty$!
+
+In MathOverflow Question~131310~\cite{mo131310}, the scaling of the minimum number $a$ of edges whose removal disconnects two fixed nodes $1$ and $2$ in $G(n, c/n)$ was asked specifically for $c = \ln n$ and $c = (\ln n)^2$. Notably, the question observed that for bounded $c > 1$ the maximum degree in $G(n, c/n)$ is $O(\ln n / \ln\ln n)$ and wondered whether $a$ scales as $O(\ln n / \ln\ln n)$ when $c = \ln n$ or $(\ln n)^2$. In reality, because the degree of a fixed vertex is $\mathrm{Binomial}(n-1, p)$ with mean $(n-1)p \sim np = c$, the terminal degrees concentrate tightly around $c = (\ln n)^r$, and all nontrivial $(0,1)$-cuts separating components of size $2 \le |S| \le n/2$ are strictly larger than $\min(\degG(0), \degG(1))$ with high probability. The problem was formalized in Lean~4 by \code{@strickvl} as \code{OMA.S_mo_131310.main} in \code{lefttosolve2/open-math-agents}.
+
+Let $n = m+2 \ge 2$ with fixed terminals $s = 0$ and $t = 1$ in $V_n = \mathrm{Fin}(n)$. For $p \in [0,1]$, $\varepsilon > 0$, and target parameter $\ell = n p$, let $\mathcal{S}_{n,\varepsilon,\ell}$ denote the event that $G \sim G(n,p)$ simultaneously satisfies:
+\begin{enumerate}
+  \item \emph{Exactness (optimality):} every $(0,1)$-disconnecting edge set $D \subseteq \binom{V_n}{2}$ satisfies $|D| \ge \min(\degG_G(0), \degG_G(1))$;
+  \item \emph{Attainability:} there exists $F \subseteq E(G)$ of size $|F| = \min(\degG_G(0), \degG_G(1))$ disconnecting $0$ and $1$;
+  \item \emph{Concentration:} $\bigl|\min(\degG_G(0), \degG_G(1)) - \ell\bigr| < \varepsilon \ell$.
+\end{enumerate}
+Writing $\mathrm{cutProbability}(p, \varepsilon, m) = \Prob_{G(m+2, p(m+2))}(\mathcal{S}_{m+2, \varepsilon, (m+2)p(m+2)})$, our main theorem is:
+
+\begin{theorem}[Main Theorem, \code{main_proof} / \code{OMA.solution}]
+\label{thm:main}
+The following two statements hold:
+\begin{enumerate}
+  \item[\textnormal{(i)}] \textbf{General diverging-degree regime (\code{part1}):} For every sequence $p : \mathbb{N} \to \mathbb{R}$ such that $0 \le p(n) \le 1$ for all sufficiently large $n$ and $\lim_{n \to \infty} n p(n) = +\infty$, and for every $\varepsilon > 0$,
+  \[
+    \lim_{m \to \infty} \mathrm{cutProbability}(p, \varepsilon, m) = 1.
+  \]
+  \item[\textnormal{(ii)}] \textbf{Polylogarithmic regime (\code{part2}):} For every integer $r \ge 1$ and every $\varepsilon > 0$, letting $p_r(n) = (\ln n)^r / n$,
+  \[
+    \lim_{m \to \infty} \mathrm{cutProbability}(p_r, \varepsilon, m) = 1.
+  \]
+\end{enumerate}
+\end{theorem}
+
+In particular, setting $r=1$ and $r=2$ directly answers MathOverflow Question~131310: with probability tending to $1$, the minimum number of edges separating two fixed vertices in $G(n, (\ln n)^r/n)$ equals $\min(\degG(0), \degG(1))$ and satisfies $\lambda_G(0,1) = (1 + o(1)) (\ln n)^r$.
+
+\paragraph{Overview of the Proof Architecture.}
+Theorem~\ref{thm:main} is obtained from an explicit, completely elementary non-asymptotic inequality (Theorem~\ref{thm:nonasymp}): whenever $0 \le p \le 1$, $\varepsilon > 0$, and $x = (m+2)p > \max(2/\varepsilon,\, 64 e^3)$,
+\begin{equation}
+  \label{eq:intro-bound}
+  \Prob_{G(m+2, p)}\!\bigl(\mathcal{S}_{m+2, \varepsilon, x}\bigr) \ge 1 - \frac{128 e^3 + 8/\varepsilon^2}{x}.
+\end{equation}
+Three design choices make this proof unusually short, modular, and clean to formalize in Lean~4 without any measure-theory library or external spanning-tree enumeration:
+\begin{enumerate}
+  \item \textbf{Finite product-Bernoulli algebra (\code{BondAlgebra}, Section~\ref{sec:bond}):} Working directly on finite sums over $D \subseteq \mathrm{Sym2}(V_n)$ avoids $\sigma$-algebras and measurable-space boilerplate, yielding elementary algebraic proofs of exact variance, Chebyshev's inequality, and a joint exponential-tilt moment generating function (MGF) bound for disjoint edge sets $T$ and $C$.
+  \item \textbf{Terminal-star cancellation and BFS parent maps (\code{GraphCombinatorics}, Section~\ref{sec:combinatorics}):} Whenever a $(0,1)$-cut $F$ beats $\min(\degG(0), \degG(1))$, canceling edges between the terminal $v$ and the complement $S^c$ forces the \emph{non-terminal} cut leaving $S' = S \setminus \{v\}$ to contain strictly fewer than $k = |S'|$ edges, completely independent of $\degG(v)$. Representing connectivity inside $S$ by an arbitrary BFS shortest-path parent function $\mathrm{pf} : S' \to \{v\} \cup S'$ replaces Cayley's $(k+1)^{k-1}$ spanning-tree count with the trivial function-space bound $(k+1)^k$, while guaranteeing disjointness of the $k$ tree edges from all $k(n-k-1)$ non-terminal cut slots.
+  \item \textbf{Uniform exponential-tilt union bound (\code{BoundsAndLimits}, Section~\ref{sec:bounds}):} Combining the disjoint MGF tilt at $\theta = -1$ with $\binom{n-1}{k}(k+1)^k \le n^k e^{k+1}$ collapses the entire union bound over $(v, k, S', \mathrm{pf})$ into a geometric series $\sum_{k \ge 1} q^k \le 2q$ with $q = e^3 (np) e^{-np/4}$, which pairs directly with Chebyshev concentration on $\degG(0)$ and $\degG(1)$ to yield~\eqref{eq:intro-bound}.
+\end{enumerate}
+
+\section{Finite Bond-Percolation Model and Product-Measure Algebra}
+\label{sec:bond}
+
+We follow the exact formalization in \code{OMAStatements.S_mo_131310}. Let $E$ be a finite type with decidable equality (instantiated as $E_n = \mathrm{Sym2}(V_n)$, the unordered pairs of $V_n = \mathrm{Fin}(n)$).
+
+\begin{definition}[Product-Bernoulli Measure and Random Graph Model]
+\label{def:bond}
+For $p \in \mathbb{R}$, $D \subseteq E$, and any predicate $P : \mathcal{P}(E) \to \mathrm{Prop}$, define
+\[
+  w_p(D) \coloneqq \prod_{e \in E} \begin{cases} p & \text{if } e \in D, \\ 1-p & \text{if } e \notin D, \end{cases}
+  \qquad
+  \Prob_p(P) \coloneqq \sum_{D \subseteq E} \mathbf{1}_{P(D)}\, w_p(D).
+\]
+For $D \subseteq E_n = \mathrm{Sym2}(V_n)$, let $G_D \coloneqq \mathrm{fromEdgeSet}(D)$ be the simple (loopless, undirected) graph on $V_n$ in which distinct vertices $u \neq v$ are adjacent iff $\{u,v\} \in D$.
+\end{definition}
+
+Note that diagonal pairs $\{v,v\} \in \mathrm{Sym2}(V_n)$ appear in $E_n$ as independent Bernoulli($p$) coordinates, but \code{SimpleGraph.fromEdgeSet} strips loops automatically; marginalizing over diagonal pairs leaves the distribution of $G_D$ identical to $G(n,p)$ because $p + (1-p) = 1$.
+
+The entire calculus of $\Prob_p$ rests on a single finite multilinearity identity.
+
+\begin{lemma}[Multilinearity of Product Sums, \code{sum_prod_ite}]
+\label{lem:sum-prod-ite}
+For any functions $f, g : E \to \mathbb{R}$,
+\[
+  \sum_{D \subseteq E} \prod_{e \in E} \bigl(\mathbf{1}_{e \in D} f(e) + \mathbf{1}_{e \notin D} g(e)\bigr) = \prod_{e \in E} \bigl(f(e) + g(e)\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Expanding the right-hand side via \code{Fintype.prod_add} gives a sum over all subsets $D \subseteq E$ of $\bigl(\prod_{e \in D} f(e)\bigr)\bigl(\prod_{e \notin D} g(e)\bigr)$, which matches each summand on the left-hand side via \code{Finset.prod_ite}.
+\end{proof}
+
+Setting $f \equiv p$ and $g \equiv 1-p$ yields $\sum_D w_p(D) = 1$ (\code{sum_weight}). For $0 \le p \le 1$, each weight satisfies $w_p(D) \ge 0$ (\code{weight_nonneg}), immediately giving nonnegativity (\code{prob_nonneg}), monotonicity (\code{prob_mono}), complementation $\Prob_p(P) + \Prob_p(\neg P) = 1$ (\code{prob_add_compl}), $\Prob_p(P) \le 1$ (\code{prob_le_one}), binary union bound (\code{prob_or_le}), and finite union bound $\Prob_p(\exists i \in s,\, P_i) \le \sum_{i \in s} \Prob_p(P_i)$ (\code{prob_bexists_le}).
+
+\begin{lemma}[Variance and Chebyshev Bound, \code{variance_card_inter} \& \code{chebyshev_card_inter}]
+\label{lem:chebyshev}
+For every $A \subseteq E$ and $p \in \mathbb{R}$,
+\[
+  \sum_{D \subseteq E} w_p(D)\,\bigl(|D \cap A| - |A|p\bigr)^2 = |A|\,p(1-p).
+\]
+Consequently, whenever $0 \le p \le 1$ and $\delta > 0$,
+\[
+  \Prob_p\!\Bigl(\bigl||D \cap A| - |A|p\bigr| \ge \delta\Bigr) \le \frac{|A|\,p}{\delta^2}.
+\]
+\end{lemma}
+
+\begin{proof}
+Applying Lemma~\ref{lem:sum-prod-ite} with a single zeroed $g(e_0) = 0$ (respectively two zeroed entries $g(e_1) = g(e_2) = 0$ for $e_1 \neq e_2$) gives the first and second indicator moments $\E_p[\mathbf{1}_{e_0 \in D}] = p$ (\code{sum_weight_indicator_single}) and $\E_p[\mathbf{1}_{e_1,e_2 \in D}] = p^2$ (\code{sum_weight_indicator_pair}). Setting $\chi_e(D) \coloneqq \mathbf{1}_{e \in D} - p$, we have $|D \cap A| - |A|p = \sum_{e \in A} \chi_e(D)$ and pairwise orthogonality $\sum_D w_p(D)\,\chi_{e_1}(D)\chi_{e_2}(D) = \mathbf{1}_{e_1 = e_2}\,p(1-p)$. Summing over $(e_1, e_2) \in A \times A$ yields $|A|p(1-p)$. Markov's inequality on $(|D \cap A| - |A|p)^2$ together with $1 - p \le 1$ completes the proof.
+\end{proof}
+
+Our second probabilistic primitive controls the \emph{joint} event that a prescribed spanning tree $T$ is present in $D$ while a disjoint potential cut set $C$ receives fewer than $k$ open edges.
+
+\begin{proposition}[Joint Tree-and-Small-Cut Exponential Tilt, \code{sum_weight_tree_cut_mgf} \& \code{prob_tree_and_small_cut}]
+\label{prop:mgf}
+Let $T, C \subseteq E$ be disjoint subsets ($T \cap C = \emptyset$). For every $p \in \mathbb{R}$,
+\begin{equation}
+  \label{eq:mgf-exact}
+  \sum_{D \subseteq E} \mathbf{1}_{T \subseteq D}\, w_p(D)\, e^{-|D \cap C|}
+  = p^{|T|} \bigl(1 - p + p e^{-1}\bigr)^{|C|}.
+\end{equation}
+Moreover, if $0 \le p \le 1$ and $k \in \mathbb{N}$, then
+\begin{equation}
+  \label{eq:mgf-prob}
+  \Prob_p\!\bigl(T \subseteq D \;\wedge\; |D \cap C| < k\bigr)
+  \le e^k \, p^{|T|} \bigl(1 - p + p e^{-1}\bigr)^{|C|}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Define $f(e) \coloneqq p \cdot (\mathbf{1}_{e \in C} e^{-1} + \mathbf{1}_{e \notin C})$ and $g(e) \coloneqq \mathbf{1}_{e \notin T} (1 - p)$. For any $D \subseteq E$, if $T \not\subseteq D$ then some $e_0 \in T \setminus D$ gives $g(e_0) = 0$, so the product $\prod_e (\mathbf{1}_{e \in D} f(e) + \mathbf{1}_{e \notin D} g(e))$ vanishes; if $T \subseteq D$, the product factors cleanly into $w_p(D) \prod_{e \in D \cap C} e^{-1} = w_p(D) e^{-|D \cap C|}$. Applying Lemma~\ref{lem:sum-prod-ite} and using $T \cap C = \emptyset$, each factor $f(e) + g(e)$ equals $p$ on $T$, $1 - p + p e^{-1}$ on $C$, and $1$ on $E \setminus (T \cup C)$, proving~\eqref{eq:mgf-exact}. For~\eqref{eq:mgf-prob}, whenever $|D \cap C| < k$ we have $1 \le e^{k - |D \cap C|} = e^k e^{-|D \cap C|}$; multiplying by $w_p(D) \ge 0$ and summing over $D \subseteq E$ yields the bound.
+\end{proof}
+
+\section{Combinatorial Witness Reduction via BFS Parent Maps}
+\label{sec:combinatorics}
+
+We now connect local edge connectivity of $G_D$ on $V_n = \mathrm{Fin}(n)$ to the product-Bernoulli primitives of Section~\ref{sec:bond}.
+
+\begin{proposition}[Deterministic Terminal-Star Cut, \code{exists_cut_min_degree}]
+\label{prop:upper-cut}
+For every $D \subseteq E_n$ and every pair of distinct terminals $s \neq t$ in $V_n$, there exists $F \subseteq E(G_D)$ such that $|F| = \min(\degG_{G_D}(s), \degG_{G_D}(t))$ and $s, t$ are not reachable from each other in $G_D \setminus F$.
+\end{proposition}
+
+\begin{proof}
+Deleting the incidence edge set $F = \mathrm{incidenceFinset}_{G_D}(u)$ of a vertex $u \in \{s,t\}$ eliminates every edge adjacent to $u$, so any walk in $G_D \setminus F$ starting at $u$ must have length~$0$ and cannot reach the other terminal (\code{not_reachable_deleteEdges_incidence}). Choosing $u \in \{s,t\}$ of smaller degree achieves $|F| = \min(\degG_{G_D}(s), \degG_{G_D}(t))$.
+\end{proof}
+
+For each $v \in V_n$, define its full star of potential incident edges $\starE(v) \coloneqq \{\{v,w\} : w \in V_n \setminus \{v\}\}$, which has cardinality $n-1$ (\code{card_starEdges}) and satisfies $\degG_{G_D}(v) = |D \cap \starE(v)|$ (\code{degree_graph_eq_card_inter}). For any subset $S \subseteq V_n$ containing $v$, define the \emph{non-terminal cut pairs} leaving $S \setminus \{v\}$ by
+\[
+  \cutP(S, v) \coloneqq \bigl\{\{x, y\} \in E_n : x \in S \setminus \{v\},\; y \in S^c\bigr\}.
+\]
+Because $S \setminus \{v\}$ and $S^c$ are disjoint, the map $(x,y) \mapsto \{x,y\}$ is injective on $(S \setminus \{v\}) \times S^c$, giving
+\begin{equation}
+  \label{eq:card-cutpairs}
+  \bigl|\cutP(S, v)\bigr| = (|S| - 1)(n - |S|)
+  \qquad (\code{card_cutPairs}).
+\end{equation}
+Given $S' \subseteq V_n \setminus \{v\}$ and a function $\mathrm{pf} : S' \to \{v\} \cup S'$, define its edge set
+\[
+  \parE(\mathrm{pf}) \coloneqq \bigl\{\{\mathrm{pf}(x), x\} : x \in S'\bigr\} \subseteq E_n.
+\]
+Every edge in $\parE(\mathrm{pf})$ has both endpoints in $\{v\} \cup S'$, whereas every edge in $\cutP(\{v\} \cup S', v)$ has one endpoint outside $\{v\} \cup S'$; hence the two edge sets are always disjoint (\code{disjoint_parentEdges_cutPairs}). Figure~\ref{fig:cut-decomp} illustrates this decomposition.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  scale=0.88,
+  >=Stealth,
+  term/.style={circle, draw=black!85, fill=blue!14, thick, minimum size=8mm, font=\bfseries\small},
+  vtx/.style={circle, draw=black!75, fill=white, semithick, minimum size=6.2mm, font=\scriptsize},
+  outvtx/.style={circle, draw=black!60, fill=gray!10, semithick, minimum size=6.2mm, font=\scriptsize},
+  treeedge/.style={draw=blue!70!black, very thick},
+  vinedge/.style={draw=orange!80!black, thick, dashed},
+  voutedge/.style={draw=black!55, thick},
+  cutedge/.style={draw=red!75!black, thick, densely dotted}
+]
+  % Component S = {v} \cup S'
+  \draw[rounded corners=12pt, fill=blue!4, draw=blue!55!black, thick] (-5.15, -2.45) rectangle (-0.35, 2.45);
+  \node[anchor=north west, font=\small\bfseries, text=blue!60!black] at (-5.00, 2.38) {$S = \{v\} \sqcup S'$};
+  \node[anchor=south west, font=\scriptsize, text=blue!55!black] at (-5.00, -2.38) {$|S'| = k \ge 1,\; 2(k+1) \le n$};
+
+  % S' inner dashed box
+  \draw[rounded corners=8pt, fill=white, fill opacity=0.75, draw=blue!35!black, dashed] (-2.80, -1.65) rectangle (-0.65, 1.44);
+  \node[anchor=north, font=\scriptsize\bfseries, text=blue!45!black] at (-1.72, 1.36) {$S'$ ($k$ vertices)};
+
+  % Complement S^c
+  \draw[rounded corners=12pt, fill=gray!5, draw=black!55, thick] (1.30, -2.45) rectangle (5.65, 2.45);
+  \node[anchor=north east, font=\small\bfseries, text=black!75] at (5.50, 2.38) {$S^c = V_n \setminus S$};
+  \node[anchor=south east, font=\scriptsize, text=black!65] at (5.50, -2.38) {$|S^c| = n - k - 1 \ge n/2$};
+
+  % Cut boundary line
+  \draw[red!70!black, dashed, line width=1pt] (0.48, -2.65) -- (0.48, 2.65);
+  \node[fill=white, inner sep=2pt, font=\scriptsize\bfseries, text=red!75!black] at (0.48, 2.68) {Deleted cut $F \supseteq \partial_G(S)$};
+
+  % Vertices
+  \node[term] (v) at (-4.10, -0.10) {$v$};
+  \node[vtx] (x1) at (-1.92, 0.48) {$x_1$};
+  \node[vtx] (x2) at (-1.92, -0.36) {$x_2$};
+  \node[vtx] (x3) at (-1.45, -1.16) {$x_3$};
+
+  \node[outvtx] (y1) at (2.30, 1.62) {$y_1$};
+  \node[outvtx] (y2) at (2.30, 0.12) {$y_2$};
+  \node[outvtx] (y3) at (2.30, -1.16) {$y_3$};
+  \node[term, fill=teal!15] (u) at (4.60, 0.12) {$u$};
+
+  % BFS tree T = parentEdges(pf) (size k)
+  \draw[treeedge] (v) -- (x1);
+  \draw[treeedge] (v) -- (x2);
+  \draw[treeedge] (x2) -- (x3);
+
+  % Extra vIn edge (v to S')
+  \draw[vinedge] (v) to[bend right=22] (x3);
+
+  % vOut edges (v to S^c), routed cleanly above S'
+  \draw[voutedge] (v) .. controls (-3.80, 2.05) and (-0.20, 2.10) .. (y1);
+
+  % cutPairs(S, v) edges (S' to S^c)
+  \draw[cutedge] (x1) -- (y2);
+  \draw[cutedge] (x3) -- (y3);
+
+  % Internal edges in S^c
+  \draw[black!35, semithick] (y1) -- (u) (y2) -- (u) (y3) -- (u);
+
+  % Legend below
+  \matrix[column sep=9pt, row sep=2pt, anchor=north, font=\scriptsize] at (0.35, -2.80) {
+    \draw[treeedge] (0,0) -- (0.55,0); & \node[anchor=west] {$T = \parE(\mathrm{pf}) \subseteq D$ ($|T|=k$)}; &
+    \draw[voutedge] (0,0) -- (0.55,0); & \node[anchor=west] {$\mathrm{vOut}$ (cancels in $|\partial_G(S)| < \degG_G(v)$)}; \\
+    \draw[cutedge] (0,0) -- (0.55,0); & \node[anchor=west] {$\cutP(S,v)$ ($k(n-k-1)$ slots, $<k$ open)}; &
+    \draw[vinedge] (0,0) -- (0.55,0); & \node[anchor=west] {$\mathrm{vIn}$ ($\le k$ edges from $v$ to $S'$)}; \\
+  };
+\end{tikzpicture}
+\caption{Combinatorial witness decomposition in Theorem~\ref{thm:witness} (\code{not_exact_implies_witness}). For any $(0,1)$-cut $F$ with $|F| < \min(\degG_G(0), \degG_G(1))$, the smaller terminal component $S = \{v\} \sqcup S'$ ($v \in \{0,1\}$, $2|S| \le n$) has a $k$-edge BFS parent tree $T = \parE(\mathrm{pf}) \subseteq D$ completely disjoint from the $k(n-k-1)$ non-terminal cut slots $\cutP(S,v)$. Canceling $|D \cap \mathrm{vOut}|$ between $\partial_G(S) \subseteq F$ and $\starE(v)$ forces $|D \cap \cutP(S,v)| < |D \cap \mathrm{vIn}| \le k$.}
+\label{fig:cut-decomp}
+\end{figure}
+
+\begin{theorem}[BFS Parent-Map Witness Reduction, \code{not_exact_implies_witness}]
+\label{thm:witness}
+Let $D \subseteq E_n$ and $s \neq t$ in $V_n$. If \code{TerminalModel.exact} fails for $(G_D, s, t)$---meaning there exists $F \subseteq E_n$ disconnecting $s$ and $t$ in $G_D$ with $|F| < \min(\degG_{G_D}(s), \degG_{G_D}(t))$---then there exist:
+\begin{itemize}
+  \item a terminal $v \in \{s, t\}$,
+  \item an integer $k \in \{1, \dots, n-1\}$ satisfying $2(k+1) \le n$,
+  \item a subset $S' \subseteq V_n \setminus \{v\}$ with $|S'| = k$, and
+  \item a parent map $\mathrm{pf} : S' \to \{v\} \cup S'$,
+\end{itemize}
+such that $|\parE(\mathrm{pf})| = k$, $\parE(\mathrm{pf}) \subseteq D$, and $|D \cap \cutP(\{v\} \cup S', v)| < k$.
+\end{theorem}
+
+\begin{proof}
+Let $G = G_D$ and $H = G \setminus F$, and let $C_s, C_t \subseteq V_n$ be the sets of vertices reachable in $H$ from $s$ and $t$, respectively. Because $s$ and $t$ are disconnected in $H$, the components $C_s$ and $C_t$ are disjoint, so $|C_s| + |C_t| \le n$. Choosing $v \in \{s, t\}$ to be whichever terminal has the smaller component $S \coloneqq C_v$, we obtain $2|S| \le n$ and $|F| < \degG_G(v)$.
+
+Let $\mathrm{allCut} \coloneqq \{\{x,y\} : x \in S,\, y \in S^c\}$, $\mathrm{vOut} \coloneqq \{\{v,y\} : y \in S^c\}$, and $\mathrm{vIn} \coloneqq \{\{v,y\} : y \in S \setminus \{v\}\}$. Every open edge in $D \cap \mathrm{allCut}$ must belong to $F$, for otherwise its endpoint in $S^c$ would be reachable from $v$ in $H$. Moreover, we have two exact disjoint partitions:
+\[
+  D \cap \mathrm{allCut} = (D \cap \mathrm{vOut}) \sqcup (D \cap \cutP(S, v)),
+  \qquad
+  D \cap \starE(v) = (D \cap \mathrm{vOut}) \sqcup (D \cap \mathrm{vIn}).
+\]
+Combining $|D \cap \mathrm{allCut}| \le |F| < \degG_G(v) = |D \cap \starE(v)|$ with the two partitions cancels $|D \cap \mathrm{vOut}|$ identically, yielding
+\begin{equation}
+  \label{eq:cancel-key}
+  |D \cap \cutP(S, v)| < |D \cap \mathrm{vIn}| \le |\mathrm{vIn}| \le |S \setminus \{v\}|.
+\end{equation}
+Setting $S' \coloneqq S \setminus \{v\}$ and $k \coloneqq |S'|$,~\eqref{eq:cancel-key} immediately implies $k \ge 1$ (since $0 \le |D \cap \cutP(S,v)| < k$), $|S| = k+1$, $2(k+1) \le n$, and $|D \cap \cutP(\{v\} \cup S', v)| < k$.
+
+Finally, for each $x \in S$, define $\mathrm{dist}(x) \in \mathbb{N}$ as the minimum length of a walk in $H$ from $v$ to $x$ (via \code{Nat.find}). For every $x \in S'$, we have $x \neq v$, so reversing a shortest $H$-walk from $v$ to $x$ exposes an adjacent vertex $y \in S$ with $\{y,x\} \in D$ and $\mathrm{dist}(y) < \mathrm{dist}(x)$. Choosing such a neighbor $\mathrm{pf}(x) \in \{v\} \cup S'$ for each $x \in S'$ yields $\parE(\mathrm{pf}) \subseteq D$. Furthermore, the map $x \mapsto \{\mathrm{pf}(x), x\}$ is injective on $S'$: if $\{\mathrm{pf}(x_1), x_1\} = \{\mathrm{pf}(x_2), x_2\}$ with $x_1 \neq x_2$, then $\mathrm{pf}(x_1) = x_2$ and $\mathrm{pf}(x_2) = x_1$, forcing the impossible strict cycle $\mathrm{dist}(x_2) < \mathrm{dist}(x_1) < \mathrm{dist}(x_2)$. Hence $|\parE(\mathrm{pf})| = |S'| = k$.
+\end{proof}
+
+\begin{remark}
+The cancellation~\eqref{eq:cancel-key} is the key technical simplification of the proof. Instead of comparing $|D \cap \mathrm{allCut}|$ against a random threshold $\degG_G(v)$ (which would couple the cut event to the terminal's degree), subtracting $|D \cap \mathrm{vOut}|$ produces the deterministic threshold $|D \cap \cutP(S,v)| < k$, completely decoupling the event from $\mathrm{vOut}$ and $\mathrm{vIn}$.
+\end{remark}
+
+\section{Non-Asymptotic Failure Bounds and Asymptotic Limits}
+\label{sec:bounds}
+
+We first record four elementary analytic inequalities proved directly from Mathlib's real exponential series.
+
+\begin{lemma}[Elementary Exponential and Binomial Bounds]
+\label{lem:elementary}
+For all $p \ge 0$, $x \ge 0$, and $n, k \in \mathbb{N}$:
+\begin{enumerate}
+  \item[\textnormal{(a)}] $1 - p + p e^{-1} \le e^{-p/2}$ \textnormal{(\code{one_sub_add_mul_exp_neg_one_le})};
+  \item[\textnormal{(b)}] $x^k / k! \le e^x$ \textnormal{(\code{pow_div_factorial_le_exp})};
+  \item[\textnormal{(c)}] $\binom{n}{k} \le n^k / k!$ \textnormal{(\code{choose_le_pow_div_factorial})};
+  \item[\textnormal{(d)}] if $x > 0$, then $x e^{-x/4} \le 32 / x$ \textnormal{(\code{mul_exp_neg_div_four_le})}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a)~From $2 = 1 + 1 \le e^1$ we get $e^{-1} \le 1/2$, whence $1 - p + pe^{-1} \le 1 - p/2 \le e^{-p/2}$.
+(b)~Each term $x^k / k!$ is bounded by the partial sum $\sum_{i=0}^k x^i / i! \le e^x$.
+(c)~Immediate from $\binom{n}{k} k! = n^{\underline{k}} \le n^k$.
+(d)~Applying~(b) at $(x/4, 2)$ gives $x^2 / 32 = (x/4)^2 / 2! \le e^{x/4}$, i.e., $x e^{-x/4} \le 32/x$.
+\end{proof}
+
+We now bound the exactness failure probability uniformly across all component sizes $1 \le k \le \lfloor n/2 \rfloor - 1$.
+
+\begin{theorem}[Exponential Exactness Bound, \code{prob_not_exact_le}]
+\label{thm:exact-bound}
+Let $0 \le p \le 1$ and $s \neq t$ in $V_n$. Define
+\[
+  q \coloneqq e^3 \, (n p) \, e^{-np/4}.
+\]
+If $q \le 1/2$, then
+\[
+  \Prob_p\!\bigl(\neg\,\mathrm{exact}(G_D, s, t)\bigr) \le 4 q = 4 e^3 (n p) e^{-np/4}.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $K \coloneqq \{k \in \{0,\dots,n-1\} : 1 \le k \;\wedge\; 2(k+1) \le n\}$. By Theorem~\ref{thm:witness}, monotonicity (\code{prob_mono}), and four nested finite union bounds (\code{prob_bexists_le}),
+\begin{align*}
+  \Prob_p\!\bigl(\neg\,\mathrm{exact}(G_D, s, t)\bigr)
+  &\le \sum_{v \in \{s,t\}} \sum_{k \in K} \sum_{\substack{S' \subseteq V_n \setminus \{v\} \\ |S'| = k}}
+      \sum_{\substack{\mathrm{pf} : S' \to \{v\} \cup S' \\ |\parE(\mathrm{pf})| = k}} \\
+  &\qquad \Prob_p\!\Bigl(\parE(\mathrm{pf}) \subseteq D \;\wedge\; |D \cap \cutP(\{v\} \cup S', v)| < k\Bigr).
+\end{align*}
+Fix $v \in \{s,t\}$, $k \in K$, and $S' \subseteq V_n \setminus \{v\}$ with $|S'| = k$. By~\eqref{eq:card-cutpairs} and $2(k+1) \le n$, the non-terminal cut size satisfies
+\[
+  \bigl|\cutP(\{v\} \cup S', v)\bigr| = k(n - k - 1) \ge k \cdot \frac{n}{2}.
+\]
+Since $0 \le 1 - p + p e^{-1} \le e^{-p/2}$ by Lemma~\ref{lem:elementary}(a), it follows that
+\[
+  \bigl(1 - p + p e^{-1}\bigr)^{|\cutP(\{v\} \cup S', v)|}
+  \le \bigl(e^{-p/2}\bigr)^{k n / 2}
+  = \bigl(e^{-np/4}\bigr)^k.
+\]
+For every admissible $\mathrm{pf}$ with $|\parE(\mathrm{pf})| = k$, Proposition~\ref{prop:mgf} and disjointness (\code{disjoint_parentEdges_cutPairs}) give
+\[
+  \Prob_p\!\Bigl(\parE(\mathrm{pf}) \subseteq D \;\wedge\; |D \cap \cutP(\{v\} \cup S', v)| < k\Bigr)
+  \le e^k p^k \bigl(e^{-np/4}\bigr)^k.
+\]
+The number of functions $\mathrm{pf} : S' \to \{v\} \cup S'$ is $(k+1)^k$, and the number of choices of $S'$ is $\binom{n-1}{k} \le n^k / k!$ by Lemma~\ref{lem:elementary}(c). Using Lemma~\ref{lem:elementary}(b) at $x = k+1$ and $2k + 1 \le 3k$ (as $k \ge 1$), the inner double sum over $(S', \mathrm{pf})$ is bounded by
+\begin{align*}
+  \binom{n-1}{k} (k+1)^k \, e^k p^k \bigl(e^{-np/4}\bigr)^k
+  &\le \frac{(k+1)^k}{k!} \, e^k \, (np)^k \bigl(e^{-np/4}\bigr)^k \\
+  &\le e^{k+1} e^k \, (np)^k \bigl(e^{-np/4}\bigr)^k
+  \le \bigl(e^3 (np) e^{-np/4}\bigr)^k = q^k.
+\end{align*}
+Since $0 \le q \le 1/2$, summing the geometric series over $k \in K \subseteq \{1, \dots, n\}$ yields
+\[
+  \sum_{k \in K} q^k \le q \sum_{j=0}^{n-1} q^j = q \cdot \frac{1 - q^n}{1 - q} \le 2q.
+\]
+Summing over the two terminals $v \in \{s, t\}$ gives $\Prob_p(\neg\,\mathrm{exact}(G_D, s, t)) \le 2 \cdot (2q) = 4q$.
+\end{proof}
+
+Combining Theorem~\ref{thm:exact-bound} with Chebyshev concentration on the two terminal degrees yields our quantitative finite-$n$ theorem.
+
+\begin{theorem}[Non-Asymptotic Lower Bound, \code{cutProbability_lower_bound}]
+\label{thm:nonasymp}
+Let $m \in \mathbb{N}$, $n = m+2$, $0 \le p \le 1$, $\varepsilon > 0$, and $x = n p$. Whenever
+\begin{equation}
+  \label{eq:threshold}
+  x > \max\!\left(\frac{2}{\varepsilon},\; 64 e^3\right),
+\end{equation}
+the success probability satisfies
+\begin{equation}
+  \label{eq:quant-bound}
+  \Prob_p\!\bigl(\mathcal{S}_{n, \varepsilon, x}\bigr) \ge 1 - \frac{128 e^3 + 8 / \varepsilon^2}{x}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:elementary}(d) and $x > 64 e^3$, we have
+\[
+  q = e^3 x e^{-x/4} \le \frac{32 e^3}{x} < \frac{1}{2}.
+\]
+Hence Theorem~\ref{thm:exact-bound} applies and gives
+\begin{equation}
+  \label{eq:exact-term}
+  \Prob_p\!\bigl(\neg\,\mathrm{exact}(G_D, 0, 1)\bigr) \le 4q \le \frac{128 e^3}{x}.
+\end{equation}
+For terminal degree concentration, each terminal $v \in \{0,1\}$ has $\degG_{G_D}(v) = |D \cap \starE(v)|$ with $|\starE(v)| = n-1$ and mean $(n-1)p = x - p$. Applying Lemma~\ref{lem:chebyshev} with $\delta = (\varepsilon/2)x > 0$ and using $(n-1)p \le x$ yields
+\begin{equation}
+  \label{eq:deg-term}
+  \Prob_p\!\Bigl(\bigl|\degG_{G_D}(v) - (n-1)p\bigr| \ge \frac{\varepsilon}{2} x\Bigr)
+  \le \frac{(n-1)p}{((\varepsilon/2)x)^2}
+  \le \frac{4}{\varepsilon^2 x}.
+\end{equation}
+Suppose $D \notin \mathcal{S}_{n,\varepsilon,x}$. By Proposition~\ref{prop:upper-cut}, the attainability clause always holds deterministically, so either $\neg\,\mathrm{exact}(G_D, 0, 1)$ or $|\min(\degG(0), \degG(1)) - x| \ge \varepsilon x$. In the latter case, letting $v \in \{0,1\}$ achieve the minimum and noting $p \le 1 < (\varepsilon/2)x$ (from $x > 2/\varepsilon$), the triangle inequality
+\[
+  \varepsilon x \le |\degG_{G_D}(v) - x| \le |\degG_{G_D}(v) - (n-1)p| + p
+\]
+forces $|\degG_{G_D}(v) - (n-1)p| \ge (\varepsilon/2)x$. Taking a union bound over~\eqref{eq:exact-term} and~\eqref{eq:deg-term} for $v \in \{0,1\}$ gives
+\[
+  \Prob_p(\neg\,\mathcal{S}_{n,\varepsilon,x}) \le \frac{128 e^3}{x} + \frac{4}{\varepsilon^2 x} + \frac{4}{\varepsilon^2 x} = \frac{128 e^3 + 8/\varepsilon^2}{x},
+\]
+and complementation (\code{prob_add_compl}) yields~\eqref{eq:quant-bound}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+For part~(i) (\code{part1}), since $n = m+2 \to \infty$ as $m \to \infty$, we eventually have $0 \le p(m+2) \le 1$ and $x_m \coloneqq (m+2)p(m+2) > \max(2/\varepsilon, 64 e^3)$. Setting $C_\varepsilon \coloneqq 128 e^3 + 8/\varepsilon^2$, Theorem~\ref{thm:nonasymp} and \code{prob_le_one} sandwich $\mathrm{cutProbability}(p, \varepsilon, m)$ between $1 - C_\varepsilon / x_m$ and $1$. Since $x_m \to +\infty$, $C_\varepsilon / x_m \to 0$, and the squeeze theorem gives $\mathrm{cutProbability}(p, \varepsilon, m) \to 1$.
+
+For part~(ii) (\code{part2}), fix $r \ge 1$ and $p_r(n) = (\ln n)^r / n$. By the standard real limit $(\ln x)^r / x \to 0$ as $x \to +\infty$ (\code{Real.tendsto_pow_log_div_mul_add_atTop}), $p_r(n) \to 0$, so eventually $0 \le p_r(n) \le 1$. Moreover, $n p_r(n) = (\ln n)^r \to +\infty$ since $r \ge 1$ and $\ln n \to +\infty$. Applying part~(i) completes the proof.
+\end{proof}
+
+\section{Formal Verification, Independent Audit, and Prior Art}
+\label{sec:verification}
+
+\paragraph{Lean~4 Kernel Verification.}
+The complete proof resides in a single self-contained Lean~4 file (\code{lean/mo-131310.lean}, $1{,}107$ lines, $54{,}613$ bytes) with SHA-256 digest
+\[
+  \texttt{\small ac5f7f90bf59e1cba11fb2c7d3b18c8c2868d19c385522a81f3134a751cb83c2},
+\]
+containing $34$ theorems and lemmas and $3$ definitions, verified against the verbatim upstream statement \code{OMAStatements.S_mo_131310} (\code{OMA.S_mo_131310.main}, formalized by \code{@strickvl}; submitted as proof PR~\#186018) under Lean~\code{v4.33.1}~\cite{moura2021lean4} and Mathlib commit \code{0df444a3}. The artifact satisfies strict kernel hygiene:
+\begin{itemize}
+  \item \textbf{Zero shortcuts:} Zero occurrences of \code{sorry}, \code{admit}, \code{axiom}, \code{native_decide}, \code{unsafe}, or external code attributes (\code{implemented_by}, \code{extern}).
+  \item \textbf{Foundational purity:} Every proof step is kernel-checked using only Lean~4's standard foundational axioms (\code{propext}, \code{Classical.choice}, \code{Quot.sound}), with zero finite-computation trust assumptions.
+\end{itemize}
+Table~\ref{tab:traceability} maps every result in this manuscript directly to its verified declaration and line number in \code{lean/mo-131310.lean}.
+
+\begin{table}[ht]
+\centering
+\caption{Declaration-level traceability between this manuscript and \code{lean/mo-131310.lean} (namespace \code{OMA_mo131310_Proof}).}
+\label{tab:traceability}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Manuscript Result & Lean~4 Declaration & Line & Section \\
+\midrule
+Lem.~\ref{lem:sum-prod-ite} (Multilinearity) & \code{sum_prod_ite} & 16 & \code{BondAlgebra} \\
+Lem.~\ref{lem:chebyshev} (Variance) & \code{variance_card_inter} & 178 & \code{BondAlgebra} \\
+Lem.~\ref{lem:chebyshev} (Chebyshev) & \code{chebyshev_card_inter} & 237 & \code{BondAlgebra} \\
+Prop.~\ref{prop:mgf} (Exact MGF) & \code{sum_weight_tree_cut_mgf} & 262 & \code{BondAlgebra} \\
+Prop.~\ref{prop:mgf} (Tilt bound) & \code{prob_tree_and_small_cut} & 326 & \code{BondAlgebra} \\
+Prop.~\ref{prop:upper-cut} (Terminal cut) & \code{exists_cut_min_degree} & 370 & \code{GraphCombinatorics} \\
+Degree as star count & \code{degree_graph_eq_card_inter} & 407 & \code{GraphCombinatorics} \\
+Eq.~\eqref{eq:card-cutpairs} ($|\cutP|$) & \code{card_cutPairs} & 435 & \code{GraphCombinatorics} \\
+Tree--cut disjointness & \code{disjoint_parentEdges_cutPairs} & 454 & \code{GraphCombinatorics} \\
+Thm.~\ref{thm:witness} (BFS witness) & \code{not_exact_implies_witness} & 471 & \code{GraphCombinatorics} \\
+Lem.~\ref{lem:elementary}(a) (MGF base) & \code{one_sub_add_mul_exp_neg_one_le} & 682 & \code{BoundsAndLimits} \\
+Thm.~\ref{thm:exact-bound} (Exactness) & \code{prob_not_exact_le} & 713 & \code{BoundsAndLimits} \\
+Lem.~\ref{lem:elementary}(d) (Decay bound) & \code{mul_exp_neg_div_four_le} & 907 & \code{BoundsAndLimits} \\
+Thm.~\ref{thm:nonasymp} (Finite-$n$) & \code{cutProbability_lower_bound} & 920 & \code{BoundsAndLimits} \\
+Thm.~\ref{thm:main}(i) ($np \to \infty$) & \code{part1} & 1040 & \code{BoundsAndLimits} \\
+Thm.~\ref{thm:main}(ii) ($(\ln n)^r/n$) & \code{part2} & 1068 & \code{BoundsAndLimits} \\
+Thm.~\ref{thm:main} (Main entry) & \code{main_proof}, \code{OMA.solution} & 1094, 1106 & Top-level \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Independent Python Verification and Empirical Audit.}
+To complement the symbolic kernel proof with empirical and numerical defense-in-depth, a standalone Python~3 standard-library script (\code{scripts/01_verify_independent.py}, runtime $2.20\text{ s}$) performs four independent checks:
+\begin{enumerate}
+  \item \textbf{Static Lean hygiene:} Confirms exact line count ($1{,}107$), byte count ($54{,}613$), SHA-256 digest, declaration counts ($34$ theorems/lemmas, $3$ definitions), and zero forbidden tokens.
+  \item \textbf{Exhaustive small-$n$ bond verification:} Enumerates all $2^6 = 64$ graphs on $n=4$ ($60$ exact, $4$ non-exact; exact probability $0.93088$ at $p=0.4$) and all $2^{10} = 1{,}024$ graphs on $n=5$ ($928$ exact, $96$ non-exact; exact probability $0.87957$ at $p=0.4$), confirming the algebraic identities \code{sum_weight}, \code{variance_card_inter}, and \code{sum_weight_tree_cut_mgf} to $<10^{-15}$ precision and verifying the BFS witness lemma (Theorem~\ref{thm:witness}) on all $4 + 96 = 100$ non-exact graphs.
+  \item \textbf{Monte Carlo + Edmonds--Karp max-flow/min-cut simulation:} With fixed seed \code{20261203}, samples $2{,}200$ graphs across $n \in \{20, 40, 80, 160, 320\}$ for both MathOverflow~131310 regimes $p_1(n) = (\ln n)/n$ and $p_2(n) = (\ln n)^2/n$, computing exact local edge connectivity $\lambda_G(0,1)$ via the Edmonds--Karp augmenting-path algorithm~\cite{edmonds1972theoretical}. Table~\ref{tab:empirical} shows rapid convergence to $\lambda_G(0,1) = \min(\degG(0), \degG(1))$ and concentration around $np$: even at modest $n = 320$, the exactness rate reaches $0.980$ for $r=1$ ($np = 5.77$) and is $1.000$ across all $1{,}100$ sampled graphs for $r=2$ ($np \in [8.97, 33.27]$).
+  \item \textbf{Analytical threshold check:} Confirms numerically that $1 - p + pe^{-1} \le e^{-p/2}$ holds on $[0,1]$ with zero violation and $x e^{-x/4} \le 32/x$ holds with maximum ratio $0.2707$. In Theorem~\ref{thm:nonasymp}, the elementary algebraic threshold is $64 e^3 \approx 1{,}285.47$ and the exactness numerator constant is $128 e^3 \approx 2{,}570.95$; solving $q(x) = e^3 x e^{-x/4} = 1/2$ directly shows that Theorem~\ref{thm:exact-bound} already activates at $x \approx 28.12$ (matching the empirical regime $r=2$, $n=320$ where $np = 33.27$ and exactness is $1.000$).
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\caption{Independent Monte Carlo + exact Edmonds--Karp verification of $\lambda_G(0,1)$ in $G(n,p)$ (fixed seed \code{20261203}, $2{,}200$ total graphs). $\widehat{\Prob}(\mathrm{exact})$ is the empirical fraction with $\lambda_G(0,1) = \min(\degG(0),\degG(1))$; $\widehat{\Prob}(\mathcal{S}_{\varepsilon})$ additionally requires $|\min(\degG(0),\degG(1)) - np| < \varepsilon np$.}
+\label{tab:empirical}
+\small
+\setlength{\tabcolsep}{5.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Regime & $n$ & $np$ & Trials & $\widehat{\Prob}(\mathrm{exact})$ & $\widehat{\Prob}(\mathcal{S}_{0.50})$ & $\widehat{\Prob}(\mathcal{S}_{0.25})$ & $\widehat{\E}[\lambda]/(np)$ \\
+\midrule
+\multirow{5}{*}{$r=1$: $\dfrac{\ln n}{n}$}
+  &  20 &  2.996 & 250 & 0.816 & 0.440 & 0.192 & 0.594 \\
+  &  40 &  3.689 & 250 & 0.936 & 0.720 & 0.380 & 0.721 \\
+  &  80 &  4.382 & 250 & 0.944 & 0.588 & 0.272 & 0.710 \\
+  & 160 &  5.075 & 250 & 0.984 & 0.764 & 0.536 & 0.784 \\
+  & 320 &  5.768 & 100 & 0.980 & 0.870 & 0.480 & 0.806 \\
+\midrule
+\multirow{5}{*}{$r=2$: $\dfrac{(\ln n)^2}{n}$}
+  &  20 &  8.974 & 250 & 1.000 & 0.968 & 0.680 & 0.824 \\
+  &  40 & 13.608 & 250 & 1.000 & 0.980 & 0.608 & 0.829 \\
+  &  80 & 19.202 & 250 & 1.000 & 0.992 & 0.764 & 0.876 \\
+  & 160 & 25.757 & 250 & 1.000 & 1.000 & 0.824 & 0.907 \\
+  & 320 & 33.274 & 100 & 1.000 & 1.000 & 0.880 & 0.919 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Prior-Art Audit and Methodology Statement.}
+Prior to release (December~3, 2026), an automated primary-source audit (\code{scripts/02_audit_prior_art.py}) queried: (i)~the upstream repository \code{lefttosolve2/open-math-agents} at commit \code{29f946d4efca}, confirming that \code{statements/mo-131310.lean} exists on \code{main} while \code{proofs/mo-131310.lean} is unmerged; (ii)~the Left to Solve live pending queue (zero competing open proof PRs); and (iii)~the Zenodo, arXiv, and OpenAlex APIs, finding no previously published Lean~4 formalization of local edge connectivity in $G(n,p)$. While the asymptotic equivalence $\lambda_G(s,t) = \min(\degG(s),\degG(t))$ for $np \to \infty$ is consistent with classical random-graph connectivity theory~\cite{bollobas2001random,janson2000random}, our contribution is a self-contained, elementary, non-asymptotic proof together with its complete kernel-checked Lean~4 formalization. For full methodological transparency, AI-assisted theorem-proving and manuscript-engineering tools were used during proof search, Lean~4 formalization, and documentation; mathematical validity rests solely on the Lean~4 kernel proof and independent Python verification. All code, reports, and LaTeX sources are archived openly at \url{https://github.com/h1neolzr7f/random-graph-local-edge-connectivity}.
+
+\section{Concluding Remarks}
+\label{sec:conclusion}
+
+Our non-asymptotic lower bound~\eqref{eq:quant-bound} intentionally favors algebraic simplicity over sharp constants: replacing Chebyshev's inequality on $\degG(0), \degG(1)$ by a Chernoff bound would upgrade the terminal concentration error from $O(1/(\varepsilon^2 np))$ to $\exp(-\Omega(\varepsilon^2 np))$, and invoking Cayley's spanning-tree formula $(k+1)^{k-1}$ together with an optimized exponential tilt parameter $\theta < 0$ would tighten the exactness threshold from $64 e^3 \approx 1{,}285.47$ down below $20$. Even without those refinements, the finite \code{BondAlgebra} framework and BFS parent-map witness reduction provide a reusable template for formalizing other cut, expansion, and connectivity thresholds in $G(n,p)$---such as local vertex connectivity $\kappa_G(s,t)$ or global $k$-edge-connectivity near $p = (\ln n + (k-1)\ln\ln n)/n$---purely inside Lean~4's finite combinatorics library.
+
+\section*{Acknowledgments}
+The authors thank the MathOverflow community for posing Question~131310~\cite{mo131310}, \code{@strickvl} for formalizing the statement \code{OMA.S_mo_131310.main} in \code{lefttosolve2/open-math-agents}, and the Lean~4 and Mathlib communities for the formal verification ecosystem.
+
+\begingroup
+\small
+\bibliographystyle{plain}
+\bibliography{refs}
+\endgroup
+
+\end{document}

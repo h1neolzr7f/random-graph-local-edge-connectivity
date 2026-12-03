@@ -1,0 +1,325 @@
+{
+  "generated_at_utc": "2026-12-03T05:34:37Z",
+  "problem_id": "mo-131310",
+  "lefttosolve_primary_audit": {
+    "upstream_commit_checked": "29f946d4efcaf4e1e9ed52160fa9005c7bcde8b3",
+    "statement_exists_on_main": true,
+    "proof_merged_on_main": false,
+    "competing_pending_prs": {},
+    "pending_as_of": null
+  },
+  "zenodo_records": [
+    {
+      "query": "\"local edge connectivity\" \"random graph\" Lean",
+      "doi": "10.5281/zenodo.3735853",
+      "title": "Random Graph Visualizations",
+      "publication_date": "2020-04-01",
+      "creators": [
+        "Joost Jorritsma"
+      ]
+    },
+    {
+      "query": "\"local edge connectivity\" \"random graph\" Lean",
+      "doi": "10.5281/zenodo.24293331",
+      "title": "Degree fluctuations in bilateral preference random graphs",
+      "publication_date": "2026-11-16",
+      "creators": [
+        "Shmalo, Yitzchak"
+      ]
+    },
+    {
+      "query": "\"local edge connectivity\" \"random graph\" Lean",
+      "doi": "10.47191/ijmcr/v10i1.3",
+      "title": "Co-Homological Dimension of Random Graph Groups",
+      "publication_date": "2022-01-20",
+      "creators": [
+        "Abdel Radi Abdel Rahman  Abdel Gadir Abdel Rahman",
+        "Hayat Ali Aboelkeram Elzain",
+        "Adam Osman Ali Mohammed",
+        "Subhi Abdalazim Aljily Osman"
+      ]
+    },
+    {
+      "query": "\"local edge connectivity\" \"random graph\" Lean",
+      "doi": "10.1080/00207160.2014.976210",
+      "title": "On the independent set problem in random graphs",
+      "publication_date": "2014-11-06",
+      "creators": [
+        "Song, Yinglei"
+      ]
+    },
+    {
+      "query": "\"local edge connectivity\" \"random graph\" Lean",
+      "doi": "10.13140/RG.2.2.19896.97287",
+      "title": "D7.5 Exploitable results and exploitation plans, edition 3, Annex A and B",
+      "publication_date": "2024-09-24",
+      "creators": [
+        "Löytty, Tuula"
+      ]
+    },
+    {
+      "query": "\"local edge connectivity\" \"random graph\" Lean",
+      "doi": "10.12688/openreseurope.23950.2",
+      "title": "Retrospective Analysis of Stakeholder Engagement Activities in a Horizon Europe Multi-Actor Project: Evidence from KijaniSpace",
+      "publication_date": "2026-08-21",
+      "creators": [
+        "Löytty, Tuula"
+      ]
+    },
+    {
+      "query": "\"local edge connectivity\" \"random graph\" Lean",
+      "doi": "10.13140/RG.2.2.18909.95203",
+      "title": "Generate the project system thinking framework - Systems Thinking Methodology",
+      "publication_date": "2021-06-30",
+      "creators": [
+        "Löytty, Tuula"
+      ]
+    },
+    {
+      "query": "\"local edge connectivity\" \"random graph\" Lean",
+      "doi": "10.5281/zenodo.6807834",
+      "title": "Bridging the Gap: Enhancing Digital Discoverability of Special Collections",
+      "publication_date": "2022-07-06",
+      "creators": [
+        "Barry, Adam",
+        "Barker, Andrew"
+      ]
+    },
+    {
+      "query": "mo-131310",
+      "doi": "10.5281/zenodo.16649342",
+      "title": "The effect of larval rearing conditions and adult age on the susceptibility of Culex tritaeniorhynchus to infection with West Nile virus.",
+      "publication_date": "1980",
+      "creators": [
+        "NA"
+      ]
+    },
+    {
+      "query": "mo-131310",
+      "doi": "10.3390/coatings9020085",
+      "title": "Design of Highly Active Electrodes for Hydrogen Evolution Reaction Based on Mo-Rich Alloys Electrodeposited from Ammonium Acetate Bath",
+      "publication_date": "2019-01-30",
+      "creators": [
+        "Vernickaite Edita",
+        "Bersirova Oksana",
+        "Cesiulis Henrikas",
+        "Tsyntsaru Natalia"
+      ]
+    },
+    {
+      "query": "mo-131310",
+      "doi": "10.5281/zenodo.13986574",
+      "title": "FrancescSerratosa/MO-NanoDatabase: MO-NanoDatabase",
+      "publication_date": "2024-10-24",
+      "creators": [
+        "Serratosa, Francesc",
+        "Segura Alabart, Natàlia"
+      ]
+    },
+    {
+      "query": "mo-131310",
+      "doi": "10.1002/ardp.18691880327",
+      "title": "Wa-mo, Bamboo muchroom, Than-mo",
+      "publication_date": "1869-01-01",
+      "creators": [
+        "Köhler,"
+      ]
+    },
+    {
+      "query": "mo-131310",
+      "doi": "10.5281/zenodo.17064950",
+      "title": "Wandecairang/2025-Mo-RAC: Data Mo RAC",
+      "publication_date": "2025-09-05",
+      "creators": [
+        "Wandecairang",
+        "Michael Short"
+      ]
+    },
+    {
+      "query": "mo-131310",
+      "doi": "10.5281/zenodo.24539587",
+      "title": "MO-ERNAO",
+      "publication_date": "2026-11-25",
+      "creators": [
+        "Sanjalawe, Yousef"
+      ]
+    },
+    {
+      "query": "mo-131310",
+      "doi": "10.5281/zenodo.10401296",
+      "title": "Mo-BiVo4",
+      "publication_date": "2023-12-18",
+      "creators": [
+        "Beranek, Radim",
+        "Streb, Carsten"
+      ]
+    },
+    {
+      "query": "mo-131310",
+      "doi": "10.5281/zenodo.24756832",
+      "title": "MO-ERNAO",
+      "publication_date": "2026-12-02",
+      "creators": [
+        "Sanjalawe, Yousef"
+      ]
+    },
+    {
+      "query": "\"Erdos-Renyi\" \"minimum cut\" \"Lean 4\"",
+      "doi": "10.5281/zenodo.61679",
+      "title": "Spatial Evolve Algorithm Results for Erdos Renyi Topology Median Normalized Rank - MSc Dissertation",
+      "publication_date": "2016-09-06",
+      "creators": [
+        "Glynatsi Nikoleta"
+      ]
+    },
+    {
+      "query": "\"Erdos-Renyi\" \"minimum cut\" \"Lean 4\"",
+      "doi": "10.5281/zenodo.6251173",
+      "title": "Congested electricity markets: recent examples from New Zealand",
+      "publication_date": "2022-02-23",
+      "creators": [
+        "Morrison, Robbie"
+      ]
+    },
+    {
+      "query": "\"Erdos-Renyi\" \"minimum cut\" \"Lean 4\"",
+      "doi": "10.5281/zenodo.4105958",
+      "title": "The Minimum Cut Pitch Spelling Algorithm",
+      "publication_date": "2020-10-19",
+      "creators": [
+        "Benjamin Wetherfield"
+      ]
+    },
+    {
+      "query": "\"Erdos-Renyi\" \"minimum cut\" \"Lean 4\"",
+      "doi": "10.5281/zenodo.5026816",
+      "title": "Cluster configurations of a generalized Deffuant model on hypergraph ensembles",
+      "publication_date": "2021-06-24",
+      "creators": [
+        "Schawe, Hendrik",
+        "Hernández, Laura"
+      ]
+    },
+    {
+      "query": "\"Erdos-Renyi\" \"minimum cut\" \"Lean 4\"",
+      "doi": "10.5281/zenodo.13642985",
+      "title": "Polygon Aggregration Instances for Monotone Parametric Minimum Cut",
+      "publication_date": "2024-09-03",
+      "creators": [
+        "Rottmann, Peter",
+        "Haunert, Jan-Henrik",
+        "Mayer, Philip",
+        "Mutzel, Petra"
+      ]
+    },
+    {
+      "query": "\"Erdos-Renyi\" \"minimum cut\" \"Lean 4\"",
+      "doi": "10.5281/zenodo.21062666",
+      "title": "Lean 4 demostration",
+      "publication_date": "2026-06-30",
+      "creators": [
+        "Ortiz, Luis",
+        "Fontalba, Marc",
+        "Guasque, Ana",
+        "Balbastre, Patricia"
+      ]
+    },
+    {
+      "query": "\"Erdos-Renyi\" \"minimum cut\" \"Lean 4\"",
+      "doi": "10.5281/zenodo.24435200",
+      "title": "Minimum-cut bridges and unavoidable cycles in holographic graph entropies",
+      "publication_date": "2026-11-22",
+      "creators": [
+        "Lin, Dehao"
+      ]
+    },
+    {
+      "query": "\"Erdos-Renyi\" \"minimum cut\" \"Lean 4\"",
+      "doi": "10.48550/arXiv.2510.22811",
+      "title": "Distributed Multi-Agent Bandits Over Erdós-Rényi Random Networks",
+      "publication_date": "2025-12",
+      "creators": [
+        "Liu, Jingyuan",
+        "Qiu, Hao",
+        "Yang, Lin",
+        "Xu, Mengfan"
+      ]
+    }
+  ],
+  "arxiv_preprints": [],
+  "openalex_works": [
+    {
+      "title": "Super Connectivity of Erdős-Rényi Graphs",
+      "year": 2019,
+      "doi": "https://doi.org/10.3390/math7030267",
+      "authors": [
+        "Yilun Shang"
+      ]
+    },
+    {
+      "title": "Modularity of Erdös-Rényi Random Graphs",
+      "year": 2018,
+      "doi": "https://doi.org/10.4230/lipics.aofa.2018.31",
+      "authors": [
+        "Colin McDiarmid",
+        "Fiona Skerman"
+      ]
+    },
+    {
+      "title": "Multifractal phase in the weighted adjacency matrices of random Erdös-Rényi graphs",
+      "year": 2024,
+      "doi": "https://doi.org/10.1103/physrevb.110.174202",
+      "authors": [
+        "Leticia F. Cugliandolo",
+        "Grégory Schehr",
+        "Marco Tarzia",
+        "Davide Venturelli"
+      ]
+    },
+    {
+      "title": "Generalization of the small-world effect on a model approaching the Erdős–Rényi random graph",
+      "year": 2019,
+      "doi": "https://doi.org/10.1038/s41598-019-45576-3",
+      "authors": [
+        "Benjamin F. Maier"
+      ]
+    },
+    {
+      "title": "Polynomial mixing of the critical Ising model on sparse Erdos-Renyi graphs",
+      "year": 2025,
+      "doi": "https://doi.org/10.48550/arxiv.2510.07254",
+      "authors": [
+        "Kyprianos-Iason Prodromidis",
+        "Allan Sly"
+      ]
+    },
+    {
+      "title": "Spectra of adjacency and Laplacian matrices of Erdős-Rényi hypergraphs",
+      "year": 2024,
+      "doi": "https://doi.org/10.48550/arxiv.2409.03756",
+      "authors": [
+        "Soumendu Sundar Mukherjee",
+        "Pal, Dipranjan",
+        "Himasish Talukdar"
+      ]
+    },
+    {
+      "title": "Pseudo-random Graphs",
+      "year": 2006,
+      "doi": "https://doi.org/10.1007/978-3-540-32439-3_10",
+      "authors": [
+        "Michael Krivelevich",
+        "Benny Sudakov"
+      ]
+    },
+    {
+      "title": "Estimating and understanding exponential random graph models",
+      "year": 2013,
+      "doi": "https://doi.org/10.1214/13-aos1155",
+      "authors": [
+        "Sourav Chatterjee",
+        "Persi W. Diaconis"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "title": "Formally Verified Asymptotic Local Edge Connectivity of Two Fixed Vertices in Erdős–Rényi Random Graphs",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-03",
+  "creators": [
+    {
+      "name": "litangking",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0004-8721-354X"
+    },
+    {
+      "name": "bian, yv",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0002-6149-1264"
+    },
+    {
+      "name": "bei, hanhai",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0002-3372-995X"
+    },
+    {
+      "name": "freeman",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0004-0913-7297"
+    },
+    {
+      "name": "12gg",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0001-2046-7703"
+    },
+    {
+      "name": "SANG, YAN",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0001-8935-8572"
+    },
+    {
+      "name": "JKLORI",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0003-8860-3972"
+    }
+  ],
+  "description": "<p>We present a completely self-contained, non-asymptotic, and formally verified proof characterizing the local edge connectivity lambda_G(0, 1) between two fixed vertices 0 and 1 in the Erdős–Rényi–Gilbert random graph G(m+2, p(m+2)), resolving MathOverflow Question 131310.</p><p><strong>Main result:</strong> Whenever 0 &lt;= p(n) &lt;= 1 eventually and n*p(n) -&gt; +infinity, with probability tending to 1 as m -&gt; infinity the minimum (0, 1)-disconnecting edge cut equals the minimum terminal degree min(deg(0), deg(1)) and concentrates within (1 +/- epsilon)*n*p(n) for every epsilon &gt; 0. In particular, this settles all polylogarithmic regimes p(n) = (ln n)^r / n (r &gt;= 1), including c = ln n and c = (ln n)^2.</p><p><strong>Method:</strong> Rather than invoking heavy measure theory or Cayley's tree formula, our proof develops a finite-dimensional product-Bernoulli algebra (BondAlgebra), a BFS parent-map witness reduction showing any sub-terminal minimum cut produces a k-edge spanning tree inside a small component S of size k+1 &lt;= n/2 together with fewer than k external non-terminal cut edges, and an exponential-tilt joint MGF bound yielding the explicit finite-n lower bound 1 - (128*e^3 + 8/epsilon^2)/(n*p) whenever n*p &gt; max(2/epsilon, 64*e^3).</p><p><strong>Verification:</strong> Complete 1,107-line Lean 4 + Mathlib proof (34 theorems/lemmas, 3 definitions, zero sorry/admit/axiom/native_decide; PR #186018) paired with a stdlib-only Python verifier confirming exact small-n bond identities (n=4, 5), analytical threshold constants, and Monte Carlo + Edmonds–Karp max-flow/min-cut simulations across 2,200 sampled graphs.</p>",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "keywords": [
+    "Erdős–Rényi random graphs",
+    "local edge connectivity",
+    "minimum cut",
+    "probabilistic combinatorics",
+    "concentration inequalities",
+    "Lean 4",
+    "formal verification",
+    "MathOverflow 131310"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/h1neolzr7f/random-graph-local-edge-connectivity",
+      "relation": "isSupplementedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://mathoverflow.net/questions/131310",
+      "relation": "references",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Corresponding author: litangking (dinglitangking@gmail.com; GitHub: h1neolzr7f). Statement formalized in Lean 4 by @strickvl as OMA.S_mo_131310.main in lefttosolve2/open-math-agents (proof PR #186018). Proof SHA-256: ac5f7f90bf59e1cba11fb2c7d3b18c8c2868d19c385522a81f3134a751cb83c2."
+}
